@@ -1,0 +1,969 @@
+<title>Spec Bench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: drawing-sheet shell — fixed title block header, tab rail, single working column of instrument cards. */
+:root{
+  --paper:#eef0ee;
+  --sheet:#fbfcfb;
+  --ink:#15201c;
+  --ink-soft:#5a6a63;
+  --rule:#c6cfc9;
+  --rule-hard:#9aa8a1;
+  --blue:#1f4f8f;      /* drafting blue: links, active state, datum marks */
+  --amber:#8a5a12;     /* caution / interference */
+  --green:#1d6b4a;     /* clearance / pass */
+  --red:#9a2b22;
+  --font-sans:"IBM Plex Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#101413;--sheet:#171d1b;--ink:#e6ebe8;--ink-soft:#97a5a0;
+  --rule:#2d3634;--rule-hard:#475450;--blue:#7fb0ea;--amber:#d9a657;--green:#6cc295;--red:#e38b80;
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#101413;--sheet:#171d1b;--ink:#e6ebe8;--ink-soft:#97a5a0;
+  --rule:#2d3634;--rule-hard:#475450;--blue:#7fb0ea;--amber:#d9a657;--green:#6cc295;--red:#e38b80;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-sans);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 3rem}
+h1,h2,h3{text-wrap:balance;margin:0}
+code,.num,input,select,table{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+
+/* title block */
+header.sheet{border-bottom:1px solid var(--rule-hard);padding-block:1.6rem 1.1rem;margin-bottom:0}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+header.sheet h1{font-size:clamp(1.6rem,4.4vw,2.2rem);font-weight:600;letter-spacing:-.02em;margin-top:.3rem}
+header.sheet p{color:var(--ink-soft);margin:.5rem 0 0;max-width:62ch;font-size:14px}
+.src{display:inline-flex;align-items:center;gap:.4em;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;border:1px solid var(--rule-hard);color:var(--ink-soft);padding:.15em .45em;border-radius:2px;white-space:nowrap}
+.src.book{border-color:var(--blue);color:var(--blue)}
+.src.shop{border-color:var(--amber);color:var(--amber)}
+
+/* tab rail */
+nav.rail{display:flex;gap:0;flex-wrap:wrap;border-bottom:1px solid var(--rule-hard);position:sticky;top:env(safe-area-inset-top,0px);background:var(--paper);z-index:9;margin-bottom:1.5rem}
+nav.rail button{appearance:none;background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-soft);font-family:var(--font-sans);font-size:13px;font-weight:600;padding:.75rem .7rem;cursor:pointer;letter-spacing:.01em}
+nav.rail button:hover{color:var(--ink)}
+nav.rail button[aria-selected="true"]{color:var(--blue);border-bottom-color:var(--blue)}
+nav.rail button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+
+/* cards */
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:3px;padding:1.1rem 1.1rem 1.25rem;margin-bottom:1.25rem}
+.card>h2{font-size:1.02rem;font-weight:600;letter-spacing:-.01em;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.card>h2 .src{margin-left:auto}
+.card .lede{color:var(--ink-soft);font-size:13.5px;margin:.45rem 0 1rem;max-width:72ch}
+.card.plain{background:none;border:0;padding:0}
+
+/* controls */
+.grid{display:grid;gap:.85rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+label.f{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+label.f>span{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft);font-weight:600}
+input,select{background:var(--paper);color:var(--ink);border:1px solid var(--rule-hard);border-radius:2px;padding:.5rem .55rem;font-size:14px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.unit-toggle{display:inline-flex;border:1px solid var(--rule-hard);border-radius:2px;overflow:hidden}
+.unit-toggle button{appearance:none;background:var(--paper);border:0;color:var(--ink-soft);font-family:var(--font-mono);font-size:12px;padding:.35rem .7rem;cursor:pointer}
+.unit-toggle button[aria-pressed="true"]{background:var(--blue);color:#fff}
+
+/* results */
+.out{margin-top:1.1rem;border-top:1px solid var(--rule);padding-top:1rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.3rem 1rem;font-family:var(--font-mono);font-size:13.5px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--ink-soft)}
+.kv dd{margin:0;text-align:right}
+.big{font-family:var(--font-mono);font-size:clamp(1.2rem,3.6vw,1.6rem);font-weight:600;letter-spacing:-.02em}
+.pill{display:inline-block;font-family:var(--font-mono);font-size:11.5px;padding:.18em .5em;border-radius:2px;border:1px solid currentColor;font-weight:500}
+.pill.cl{color:var(--green)}.pill.int{color:var(--amber)}.pill.tr{color:var(--blue)}
+.note{font-size:12.5px;color:var(--ink-soft);margin-top:.8rem}
+.warn{font-size:13px;color:var(--amber);margin-top:.7rem;border-left:2px solid var(--amber);padding-left:.6rem}
+
+/* limit stack diagram */
+.stack{margin-top:1rem;overflow-x:auto}
+.stack svg{display:block;min-width:460px;width:100%;height:auto}
+
+/* tables */
+.tbl{overflow-x:auto;margin-top:.9rem;border:1px solid var(--rule);border-radius:3px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;min-width:430px}
+th,td{text-align:right;padding:.4rem .55rem;border-bottom:1px solid var(--rule);white-space:nowrap}
+th{background:var(--paper);font-family:var(--font-sans);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tbody tr:last-child td{border-bottom:0}
+tr.hit td{background:color-mix(in srgb,var(--blue) 12%,transparent);font-weight:600}
+.bar{display:block;height:8px;border-radius:1px;background:var(--blue);opacity:.75;min-width:2px}
+
+/* gd&t */
+.sym-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;margin-top:.9rem}
+.sym{border:1px solid var(--rule);border-radius:2px;padding:.55rem .6rem;display:flex;gap:.65rem;align-items:center;background:var(--paper)}
+.sym .glyph{font-size:20px;line-height:1;width:1.4em;text-align:center;color:var(--blue);font-family:var(--font-mono)}
+.sym .nm{font-size:12.5px;font-weight:600}
+.sym .cls{font-size:10.5px;color:var(--ink-soft);letter-spacing:.06em;text-transform:uppercase}
+.fcf{display:inline-flex;align-items:stretch;border:1.5px solid var(--ink);border-radius:1px;font-family:var(--font-mono);font-size:15px;margin-top:1rem;background:var(--paper)}
+.fcf>span{padding:.45rem .6rem;border-right:1.5px solid var(--ink);display:flex;align-items:center;white-space:nowrap}
+.fcf>span:last-child{border-right:0}
+.sel-row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-end}
+
+footer{border-top:1px solid var(--rule-hard);margin-top:2rem;padding-top:1rem;font-size:12.5px;color:var(--ink-soft)}
+footer p{margin:.4rem 0;max-width:78ch}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+
+<div class="wrap">
+<header class="sheet">
+  <div class="eyebrow">Machine Elements in Mechanical Design · Mott, Vavrek &amp; Wang, 6e</div>
+  <h1>Spec Bench</h1>
+  <p>Pick fits, tolerance grades, surface finishes and GD&amp;T callouts from the tables in Chapter 13 and Appendix 2. Every value is traceable: cards marked <span class="src book">Mott</span> read straight from the text; cards marked <span class="src shop">shop practice</span> are standard workshop arithmetic the book does not tabulate.</p>
+</header>
+
+<nav class="rail" role="tablist" aria-label="Sections">
+  <button role="tab" aria-selected="true" data-p="fit">Fit selector</button>
+  <button role="tab" aria-selected="false" data-p="tol">Tolerance &amp; IT grade</button>
+  <button role="tab" aria-selected="false" data-p="proc">Process &amp; finish</button>
+  <button role="tab" aria-selected="false" data-p="press">Press-fit stress</button>
+  <button role="tab" aria-selected="false" data-p="size">Preferred sizes</button>
+  <button role="tab" aria-selected="false" data-p="gdt">GD&amp;T</button>
+  <button role="tab" aria-selected="false" data-p="notes">Title-block notes</button>
+</nav>
+
+<!-- ============ FIT ============ -->
+<section id="p-fit">
+  <div class="card">
+    <h2>What fit does this joint need? <span class="src book">§13·5–13·7</span></h2>
+    <p class="lede">Answer two questions about the joint and the advisor names the ANSI/ASME B4.1 class. Mott abstracts the nine RC classes into three representatives: RC2 covers the precision fits RC1–RC3, RC5 the accurate running fits RC4–RC7, RC8 the loose fits RC8–RC9.</p>
+    <div class="grid g2">
+      <label class="f"><span>Relative motion in service</span>
+        <select id="adv-motion">
+          <option value="rotate">Rotates or slides continuously</option>
+          <option value="locate">None — located only, no torque</option>
+          <option value="torque">None — must transmit torque or thrust</option>
+        </select>
+      </label>
+      <label class="f"><span>Precision / duty</span>
+        <select id="adv-prec">
+          <option value="high">Tight — instrument grade, no perceptible play</option>
+          <option value="mid">Normal — accurate machinery, moderate load &amp; speed</option>
+          <option value="low">Loose — commercial parts, wide temperature swing</option>
+        </select>
+      </label>
+    </div>
+    <div class="out" id="adv-out"></div>
+  </div>
+
+  <div class="card">
+    <h2>Limits of size <span class="src book">Tables 13·3 &amp; 13·4</span></h2>
+    <p class="lede">Basic hole system: the hole's lower limit <em>is</em> the basic size and the allowance is taken out of the shaft. This is the system the standard prefers.</p>
+    <div class="grid g3">
+      <label class="f"><span>Fit class</span>
+        <select id="fit-class">
+          <optgroup label="Running / sliding clearance (RC)">
+            <option value="RC2">RC2 — sliding fit (RC1–RC3)</option>
+            <option value="RC5" selected>RC5 — medium running (RC4–RC7)</option>
+            <option value="RC8">RC8 — loose running (RC8–RC9)</option>
+          </optgroup>
+          <optgroup label="Force &amp; shrink (FN)">
+            <option value="FN1">FN1 — light drive fit</option>
+            <option value="FN2">FN2 — medium drive fit</option>
+            <option value="FN3">FN3 — heavy drive fit</option>
+            <option value="FN4">FN4 — force fit</option>
+            <option value="FN5">FN5 — force fit, higher pressure</option>
+          </optgroup>
+        </select>
+      </label>
+      <label class="f"><span>Basic size</span><input id="fit-size" type="number" step="any" value="2.000"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="fit-units"><button type="button" data-u="in" aria-pressed="true">in</button><button type="button" data-u="mm" aria-pressed="false">mm</button></span>
+      </label>
+    </div>
+    <div class="out" id="fit-out"></div>
+    <div class="stack" id="fit-stack"></div>
+    <div class="tbl" id="fit-tbl"></div>
+  </div>
+</section>
+
+<!-- ============ TOLERANCE ============ -->
+<section id="p-tol" hidden>
+  <div class="card">
+    <h2>Tolerance for an IT grade <span class="src book">Eq. 13·1</span></h2>
+    <p class="lede">The international tolerance grade fixes a production capability, not a number — the actual tolerance widens with the size of the feature. Grade 01 is the finest, 16 the coarsest.</p>
+    <div class="grid g3">
+      <label class="f"><span>Nominal size</span><input id="it-size" type="number" step="any" value="24"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="it-units"><button type="button" data-u="mm" aria-pressed="true">mm</button><button type="button" data-u="in" aria-pressed="false">in</button></span>
+      </label>
+      <label class="f"><span>IT grade</span><input id="it-grade" type="number" min="1" max="14" step="1" value="7"></label>
+    </div>
+    <div class="out" id="it-out"></div>
+    <div class="tbl" id="it-tbl"></div>
+  </div>
+
+  <div class="card">
+    <h2>Which grades suit which job <span class="src book">Table 13·1</span></h2>
+    <div class="tbl"><table><thead><tr><th>Application</th><th>Tolerance grades</th></tr></thead><tbody>
+      <tr><td>Measuring tools</td><td>01, 0, 1, 2, 3, 4, 5, 6, 7</td></tr>
+      <tr><td>Fits of machined parts</td><td>4, 5, 6, 7, 8, 9, 10, 11</td></tr>
+      <tr><td>Material, as supplied</td><td>8, 9, 10, 11, 12, 13, 14</td></tr>
+      <tr><td>Rough forms — casting, sawing, forging</td><td>12, 13, 14, 15, 16</td></tr>
+    </tbody></table></div>
+    <p class="note">Overlap is intentional: a 25&nbsp;mm bearing seat at IT6 and a sawn blank at IT14 can appear on the same drawing. Call out the tight grade only on features that mate.</p>
+  </div>
+
+  <div class="card">
+    <h2>Interchangeable ISO code <span class="src book">§13·5</span></h2>
+    <p class="lede">Letter plus grade replaces written limits on a metric drawing. Capital letters are holes, lowercase shafts; H means no deviation from basic size, so H is the basic-hole datum.</p>
+    <div class="grid g3">
+      <label class="f"><span>Basic size (mm)</span><input id="iso-size" type="number" step="any" value="50"></label>
+      <label class="f"><span>Fit character</span>
+        <select id="iso-fit">
+          <option value="H7/g6">H7 / g6 — close sliding, ≈ RC2</option>
+          <option value="H8/f7" selected>H8 / f7 — close running, ≈ RC4–RC5</option>
+          <option value="H9/d8">H9 / d8 — free running, ≈ RC7</option>
+          <option value="H11/c11">H11 / c11 — loose running, ≈ RC8–RC9</option>
+          <option value="H7/k6">H7 / k6 — locational transition</option>
+          <option value="H7/p6">H7 / p6 — locational interference</option>
+          <option value="H7/s6">H7 / s6 — medium drive, ≈ FN2</option>
+          <option value="H7/u6">H7 / u6 — force fit, ≈ FN4–FN5</option>
+        </select>
+      </label>
+    </div>
+    <div class="out" id="iso-out"></div>
+  </div>
+</section>
+
+<!-- ============ PROCESS ============ -->
+<section id="p-proc" hidden>
+  <div class="card">
+    <h2>Process that can hold the tolerance <span class="src book">Figs 13·2 &amp; 13·3</span></h2>
+    <p class="lede">State the tightest total tolerance on the feature and the roughness you need; the table keeps only the processes that reach both, cheapest first. Cost is the relative machining cost from Fig. 13·2, indexed to a rough turn at 100.</p>
+    <div class="grid g3">
+      <label class="f"><span>Total tolerance</span><input id="pr-tol" type="number" step="any" value="0.002"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="pr-units"><button type="button" data-u="in" aria-pressed="true">in</button><button type="button" data-u="mm" aria-pressed="false">mm</button></span>
+      </label>
+      <label class="f"><span>Max roughness Ra</span>
+        <select id="pr-ra">
+          <option value="999">No requirement</option>
+          <option value="6.3">6.3 µm / 250 µin</option>
+          <option value="3.2">3.2 µm / 125 µin</option>
+          <option value="1.6" selected>1.6 µm / 63 µin — nominal machined</option>
+          <option value="0.8">0.8 µm / 32 µin</option>
+          <option value="0.4">0.4 µm / 16 µin — ground</option>
+          <option value="0.2">0.2 µm / 8 µin</option>
+          <option value="0.05">0.05 µm / 2 µin</option>
+        </select>
+      </label>
+    </div>
+    <div class="out" id="pr-out"></div>
+    <div class="tbl" id="pr-tbl"></div>
+    <p class="note">Mott's guidance on finish for mating features: ground bearing seats under 3.0&nbsp;in (80&nbsp;mm) take Ra 16&nbsp;µin (0.4&nbsp;µm); from there up to 20&nbsp;in (500&nbsp;mm), 32&nbsp;µin (0.8&nbsp;µm) is allowed. Turning, milling, broaching and boring nominally land at 63&nbsp;µin (1.6&nbsp;µm) — a turned 16&nbsp;µin surface sits at the edge of the process and needs fine finish cuts with a broad-nose tool.</p>
+  </div>
+
+  <div class="card">
+    <h2>Cost of asking for finish <span class="src book">Fig. 13·2</span></h2>
+    <p class="lede">Steel 4340 at RC 38–42. The curve is flat across the rough end and then climbs hard: going from a finish turn to a superfinish lap multiplies machining cost about fourfold for a tolerance improvement you may not need.</p>
+    <div class="tbl" id="cost-tbl"></div>
+  </div>
+
+  <div class="card">
+    <h2>Cutting data <span class="src shop">shop practice</span></h2>
+    <p class="lede">Mott covers gear manufacture and gear quality but tabulates no feeds and speeds, so none of this comes from the book. Pick the material and operation for a starting speed and feed, then compute the spindle setting. The three materials declared in this assembly's CAD are marked.</p>
+    <div class="grid g3">
+      <label class="f"><span>Material</span><select id="cs-mat"></select></label>
+      <label class="f"><span>Operation</span>
+        <select id="cs-op"><option value="turn">Turning / boring</option><option value="mill" selected>Milling</option><option value="drill">Drilling</option><option value="ream">Reaming</option></select>
+      </label>
+      <label class="f"><span>Tool material</span>
+        <select id="cs-tool"><option value="carb" selected>Solid carbide</option><option value="hss">HSS</option></select>
+      </label>
+      <label class="f"><span>Cutter / work diameter</span><input id="cs-d" type="number" step="any" value="0.25"></label>
+      <label class="f"><span>Flutes / teeth (1 = turning)</span><input id="cs-z" type="number" step="1" min="1" value="2"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="cs-units"><button type="button" data-u="in" aria-pressed="true">sfm · in</button><button type="button" data-u="mm" aria-pressed="false">m/min · mm</button></span>
+      </label>
+      <label class="f"><span>Cutting speed — override</span><input id="cs-v" type="number" step="any" placeholder="from table"></label>
+      <label class="f"><span>Feed — override</span><input id="cs-f" type="number" step="any" placeholder="from table"></label>
+    </div>
+    <div class="out" id="cs-out"></div>
+    <div class="tbl" id="cs-tbl"></div>
+  </div>
+</section>
+
+<!-- ============ PRESS ============ -->
+<section id="p-press" hidden>
+  <div class="card">
+    <h2>Pressure and stress from an interference fit <span class="src book">Eqs 13·3–13·7</span></h2>
+    <p class="lede">Thick-walled cylinder analysis. The outer member sees a tangential tensile stress at the mating surface — that is the maximum principal stress, and it is what you compare against yield. Radii run <code>a</code> (inner bore) &lt; <code>b</code> (mating surface) &lt; <code>c</code> (outside).</p>
+    <div class="grid g3">
+      <label class="f"><span>a — inner bore radius</span><input id="ff-a" type="number" step="any" value="1.00"></label>
+      <label class="f"><span>b — mating radius</span><input id="ff-b" type="number" step="any" value="1.25"></label>
+      <label class="f"><span>c — outer radius</span><input id="ff-c" type="number" step="any" value="1.75"></label>
+      <label class="f"><span>δ — total diametral interference</span><input id="ff-d" type="number" step="any" value="0.0032"></label>
+      <label class="f"><span>E outer</span><input id="ff-eo" type="number" step="any" value="30e6"></label>
+      <label class="f"><span>E inner</span><input id="ff-ei" type="number" step="any" value="17e6"></label>
+      <label class="f"><span>ν outer</span><input id="ff-no" type="number" step="any" value="0.27"></label>
+      <label class="f"><span>ν inner</span><input id="ff-ni" type="number" step="any" value="0.27"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="ff-units"><button type="button" data-u="in" aria-pressed="true">in · psi</button><button type="button" data-u="mm" aria-pressed="false">mm · MPa</button></span>
+      </label>
+    </div>
+    <div class="out" id="ff-out"></div>
+    <p class="warn">The equations assume both cylinders are the same length. If the outer member is shorter than the inner one, its end stresses rise by up to a factor of 2 — carry that as a stress concentration factor.</p>
+  </div>
+
+  <div class="card">
+    <h2>Shrink-fit heating <span class="src book">Eq. 13·1 &amp; Table 13·5</span></h2>
+    <p class="lede">Heat the outer member instead of pressing it. For a cylindrical part, L is the diameter and δ the change in diameter you need to clear.</p>
+    <div class="grid g3">
+      <label class="f"><span>Material of heated part</span>
+        <select id="sh-mat">
+          <option value="6.5|11.7">Steel SAE 1020</option>
+          <option value="6.1|11.0">Steel SAE 1050</option>
+          <option value="6.2|11.2">Steel SAE 4140</option>
+          <option value="9.4|16.9">Stainless SAE 301</option>
+          <option value="5.8|10.4">Stainless SAE 430</option>
+          <option value="12.8|23.0">Aluminum 2014</option>
+          <option value="13.0|23.4">Aluminum 6061</option>
+          <option value="10.0|18.0">Bronze</option>
+        </select>
+      </label>
+      <label class="f"><span>Nominal diameter</span><input id="sh-l" type="number" step="any" value="2.5"></label>
+      <label class="f"><span>δ needed (interference + clearance)</span><input id="sh-d" type="number" step="any" value="0.0042"></label>
+      <label class="f"><span>Units</span>
+        <span class="unit-toggle" id="sh-units"><button type="button" data-u="in" aria-pressed="true">in · °F</button><button type="button" data-u="mm" aria-pressed="false">mm · °C</button></span>
+      </label>
+    </div>
+    <div class="out" id="sh-out"></div>
+  </div>
+</section>
+
+<!-- ============ SIZE ============ -->
+<section id="p-size" hidden>
+  <div class="card">
+    <h2>Snap a calculated dimension to a preferred basic size <span class="src book">Table A2·1</span></h2>
+    <p class="lede">Stress or deflection analysis gives a minimum acceptable size. Round up to a preferred basic size so material and tooling are off the shelf — take the first-choice column unless a function demands otherwise.</p>
+    <div class="grid g3">
+      <label class="f"><span>Minimum size from analysis</span><input id="sz-val" type="number" step="any" value="0.837"></label>
+      <label class="f"><span>System</span>
+        <select id="sz-sys">
+          <option value="frac">Fractional inch</option>
+          <option value="dec" selected>Decimal inch</option>
+          <option value="si">SI metric (mm)</option>
+        </select>
+      </label>
+    </div>
+    <div class="out" id="sz-out"></div>
+  </div>
+</section>
+
+<!-- ============ GDT ============ -->
+<section id="p-gdt" hidden>
+  <div class="card">
+    <h2>Feature control frame <span class="src book">Fig. 13·8</span></h2>
+    <p class="lede">A frame carries the characteristic being controlled, the tolerance on it, and the datum the feature is related to. GD&amp;T controls location, form, profile, orientation and runout; the full definition is ASME Y14.5‑2009.</p>
+    <div class="sel-row">
+      <label class="f" style="flex:1 1 180px"><span>Characteristic</span><select id="gd-char"></select></label>
+      <label class="f" style="flex:0 1 110px"><span>Tolerance</span><input id="gd-tol" value="0.010"></label>
+      <label class="f" style="flex:0 1 110px"><span>Modifier</span>
+        <select id="gd-mod"><option value="">none</option><option value="⌀">⌀ diametral zone</option><option value="Ⓜ">Ⓜ at MMC</option><option value="Ⓛ">Ⓛ at LMC</option></select>
+      </label>
+      <label class="f" style="flex:0 1 150px"><span>Datums</span><input id="gd-dat" value="A"></label>
+    </div>
+    <div id="gd-out"></div>
+    <p class="note" id="gd-read"></p>
+  </div>
+
+  <div class="card">
+    <h2>Symbol reference <span class="src book">Fig. 13·8(a)</span></h2>
+    <div class="sym-grid" id="sym-grid"></div>
+    <p class="note">Mott's worked examples: concentricity ⌀0.005 to datum A on a stepped shaft; symmetry 0.012 to datum B; straightness 0.002 on a ⌀0.750/0.745 pin; flatness 0.005; parallelism 0.004 between planes and 0.002 between cylinders; perpendicularity 0.008 to datum A.</p>
+  </div>
+</section>
+
+<!-- ============ NOTES ============ -->
+<section id="p-notes" hidden>
+  <div class="card">
+    <h2>Blanket tolerance note <span class="src book">§13·9</span></h2>
+    <p class="lede">Where nothing mates, let the number of decimal places on the dimension imply the tolerance and keep it as loose as the function allows — basic machining, molding or casting with no finishing operation. Call out a tighter tolerance only on the dimension that needs it.</p>
+    <div class="grid g2">
+      <div>
+        <div class="eyebrow" style="margin-bottom:.5rem">Inch drawing</div>
+        <div class="tbl"><table><thead><tr><th>As dimensioned</th><th>Implied</th><th>Limits on 2.5</th></tr></thead><tbody>
+          <tr><td>XX.X</td><td>±0.050</td><td>2.550 / 2.450</td></tr>
+          <tr><td>XX.XX</td><td>±0.010</td><td>2.510 / 2.490</td></tr>
+          <tr><td>XX.XXX</td><td>±0.005</td><td>2.505 / 2.495</td></tr>
+          <tr><td>XX.XXXX</td><td>±0.0005</td><td>2.5005 / 2.4995</td></tr>
+          <tr><td>Angles</td><td>±0.50°</td><td>—</td></tr>
+        </tbody></table></div>
+      </div>
+      <div>
+        <div class="eyebrow" style="margin-bottom:.5rem">Metric drawing</div>
+        <div class="tbl"><table><thead><tr><th>As dimensioned</th><th>Implied</th></tr></thead><tbody>
+          <tr><td>XX</td><td>±1.0</td></tr>
+          <tr><td>XX.X</td><td>±0.25</td></tr>
+          <tr><td>XX.XX</td><td>±0.15</td></tr>
+          <tr><td>XX.XXX</td><td>±0.012</td></tr>
+          <tr><td>Angles</td><td>±0.50°</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Vocabulary that has to be exact <span class="src book">§13·3</span></h2>
+    <div class="kv" style="grid-template-columns:auto 1fr;gap:.55rem 1.2rem;font-family:var(--font-sans);font-size:13.5px">
+      <dt>Tolerance</dt><dd style="text-align:left">Permissible deviation of a dimension from the specified basic size. Total tolerance is max minus min permissible.</dd>
+      <dt>Unilateral</dt><dd style="text-align:left">Deviates in one direction from basic size only.</dd>
+      <dt>Bilateral</dt><dd style="text-align:left">Deviates both above and below basic size.</dd>
+      <dt>Allowance</dt><dd style="text-align:left">Intentional difference between the maximum material limits of mating parts. Positive is the minimum clearance; negative is interference.</dd>
+      <dt>Basic hole system</dt><dd style="text-align:left">Hole size is basic, allowance applied to the shaft, basic size is the minimum hole. Preferred.</dd>
+      <dt>Basic shaft system</dt><dd style="text-align:left">Shaft size is basic, allowance applied to the hole, basic size is the maximum shaft.</dd>
+    </div>
+    <p class="note">On tolerance stack-up and robust design the book points to Taguchi methods and Cpk: model the expected variation of each mating part, simulate the assembly, then allocate tolerances so the assembly works across every foreseeable combination rather than at nominal.</p>
+  </div>
+</section>
+
+<footer>
+  <p><strong>Source.</strong> Robert L. Mott, Edward M. Vavrek, Jyhwen Wang, <em>Machine Elements in Mechanical Design</em>, 6th ed., Pearson 2018 — Ch. 13 (Tolerances and Fits), §1·8 and Appendix 2. The fit tables there are abstracted from ANSI/ASME B4.1‑1967 (R2009) and B4.2‑1978 (R2009); GD&amp;T from ASME Y14.5‑2009.</p>
+  <p><strong>Read the standard before release.</strong> The RC and FN tables here carry only the classes and size ranges the textbook reproduces — RC2, RC5, RC8 and FN1–FN5 up to 12.41&nbsp;in — and the ISO deviations are the common preferred fits, not the whole of ISO 286. For a class or a size the book does not print, go to B4.1, B4.2 or Machinery's Handbook. This is a design aid, not a substitute for a checked drawing.</p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const MM = 25.4;
+
+/* ---------- data: ANSI/ASME B4.1 via Mott Tables 13-3 / 13-4 ----------
+   rows: [over, to, clearMin, clearMax, holeHi, holeLo, shaftHi, shaftLo]
+   all in thousandths of an inch; hole/shaft are deviations from basic size. */
+const RC = {
+  RC2:{name:"RC2 — sliding fit",kind:"c",desc:"Parts that move and turn easily but are not intended to run freely. May seize with small temperature changes, especially in larger sizes.",rows:[
+    [0,0.12,0.1,0.55,0.25,0,-0.1,-0.3],[0.12,0.24,0.15,0.65,0.3,0,-0.15,-0.35],
+    [0.24,0.40,0.2,0.85,0.4,0,-0.2,-0.45],[0.40,0.71,0.25,0.95,0.4,0,-0.25,-0.55],
+    [0.71,1.19,0.3,1.2,0.5,0,-0.3,-0.7],[1.19,1.97,0.4,1.4,0.6,0,-0.4,-0.8],
+    [1.97,3.15,0.4,1.6,0.7,0,-0.4,-0.9],[3.15,4.73,0.5,2.0,0.9,0,-0.5,-1.1],
+    [4.73,7.09,0.6,2.3,1.0,0,-0.6,-1.3],[7.09,9.85,0.6,2.6,1.2,0,-0.6,-1.4],
+    [9.85,12.41,0.7,2.8,1.2,0,-0.7,-1.6]]},
+  RC5:{name:"RC5 — medium running fit",kind:"c",desc:"Accurate machine parts for moderate-to-higher speeds and loads. RC4 is the same band tightened for minimum play; RC6 and RC7 open it up for larger clearance and wide temperature variation.",rows:[
+    [0,0.12,0.6,1.6,0.6,0,-0.6,-1.0],[0.12,0.24,0.8,2.0,0.7,0,-0.8,-1.3],
+    [0.24,0.40,1.0,2.5,0.9,0,-1.0,-1.6],[0.40,0.71,1.2,2.9,1.0,0,-1.2,-1.9],
+    [0.71,1.19,1.6,3.6,1.2,0,-1.6,-2.4],[1.19,1.97,2.0,4.6,1.6,0,-2.0,-3.0],
+    [1.97,3.15,2.5,5.5,1.8,0,-2.5,-3.7],[3.15,4.73,3.0,6.6,2.2,0,-3.0,-4.4],
+    [4.73,7.09,3.5,7.6,2.5,0,-3.5,-5.1],[7.09,9.85,4.0,8.6,2.8,0,-4.0,-5.8],
+    [9.85,12.41,5.0,10.0,3.0,0,-5.0,-7.0]]},
+  RC8:{name:"RC8 — loose running fit",kind:"c",desc:"Permits large clearances, allowing parts with commercial “as-received” tolerances. RC9 is the same idea with roughly 50% more clearance.",rows:[
+    [0,0.12,2.5,5.1,1.6,0,-2.5,-3.5],[0.12,0.24,2.8,5.8,1.8,0,-2.8,-4.0],
+    [0.24,0.40,3.0,6.6,2.2,0,-3.0,-4.4],[0.40,0.71,3.5,7.9,2.8,0,-3.5,-5.1],
+    [0.71,1.19,4.5,10.0,3.5,0,-4.5,-6.5],[1.19,1.97,5.0,11.5,4.0,0,-5.0,-7.5],
+    [1.97,3.15,6.0,13.5,4.5,0,-6.0,-9.0],[3.15,4.73,7.0,15.5,5.0,0,-7.0,-10.5],
+    [4.73,7.09,8.0,18.0,6.0,0,-8.0,-12.0],[7.09,9.85,10.0,21.5,7.0,0,-10.0,-14.5],
+    [9.85,12.41,12.0,25.0,8.0,0,-12.0,-17.0]]},
+  FN1:{name:"FN1 — light drive fit",kind:"i",desc:"Only light pressure to assemble. For fragile parts and joints that carry no large force.",rows:[
+    [0,0.12,0.05,0.5,0.25,0,0.5,0.3],[0.12,0.24,0.1,0.6,0.3,0,0.6,0.4],
+    [0.24,0.40,0.1,0.75,0.4,0,0.75,0.5],[0.40,0.56,0.1,0.8,0.4,0,0.8,0.5],
+    [0.56,0.71,0.2,0.9,0.4,0,0.9,0.6],[0.71,0.95,0.2,1.1,0.5,0,1.1,0.7],
+    [0.95,1.19,0.3,1.2,0.5,0,1.2,0.8],[1.19,1.58,0.3,1.3,0.6,0,1.3,0.9],
+    [1.58,1.97,0.4,1.4,0.6,0,1.4,1.0],[1.97,2.56,0.6,1.8,0.7,0,1.8,1.3],
+    [2.56,3.15,0.7,1.9,0.7,0,1.9,1.4],[3.15,3.94,0.9,2.4,0.9,0,2.4,1.8],
+    [3.94,4.73,1.1,2.6,0.9,0,2.6,2.0],[4.73,5.52,1.2,2.9,1.0,0,2.9,2.2],
+    [5.52,6.30,1.5,3.2,1.0,0,3.2,2.5]]},
+  FN2:{name:"FN2 — medium drive fit",kind:"i",desc:"General-purpose class, used frequently for steel parts of moderate cross section.",rows:[
+    [0,0.12,0.2,0.85,0.4,0,0.85,0.6],[0.12,0.24,0.2,1.0,0.5,0,1.0,0.7],
+    [0.24,0.40,0.4,1.4,0.6,0,1.4,1.0],[0.40,0.56,0.5,1.6,0.7,0,1.6,1.2],
+    [0.56,0.71,0.5,1.6,0.7,0,1.6,1.2],[0.71,0.95,0.6,1.9,0.8,0,1.9,1.4],
+    [0.95,1.19,0.6,1.9,0.8,0,1.9,1.4],[1.19,1.58,0.8,2.4,1.0,0,2.4,1.8],
+    [1.58,1.97,0.8,2.4,1.0,0,2.4,1.8],[1.97,2.56,0.8,2.7,1.2,0,2.7,2.0],
+    [2.56,3.15,1.0,2.9,1.2,0,2.9,2.2],[3.15,3.94,1.4,3.7,1.4,0,3.7,2.8],
+    [3.94,4.73,1.6,3.9,1.4,0,3.9,3.0],[4.73,5.52,1.9,4.5,1.6,0,4.5,3.5],
+    [5.52,6.30,2.4,5.0,1.6,0,5.0,4.0]]},
+  FN3:{name:"FN3 — heavy drive fit",kind:"i",desc:"For heavy steel parts. The standard begins this class at 0.71 in.",rows:[
+    [0.71,0.95,0.8,2.1,0.8,0,2.1,1.6],[0.95,1.19,0.8,2.1,0.8,0,2.1,1.6],
+    [1.19,1.58,1.0,2.6,1.0,0,2.6,2.0],[1.58,1.97,1.2,2.8,1.0,0,2.8,2.2],
+    [1.97,2.56,1.3,3.2,1.2,0,3.2,2.5],[2.56,3.15,1.8,3.7,1.2,0,3.7,3.0],
+    [3.15,3.94,2.1,4.4,1.4,0,4.4,3.5],[3.94,4.73,2.6,4.9,1.4,0,4.9,4.0],
+    [4.73,5.52,3.4,6.0,1.6,0,6.0,5.0],[5.52,6.30,3.4,6.0,1.6,0,6.0,5.0]]},
+  FN4:{name:"FN4 — force fit",kind:"i",desc:"High-strength assemblies where high resulting pressure is wanted.",rows:[
+    [0,0.12,0.3,0.95,0.4,0,0.95,0.7],[0.12,0.24,0.4,1.2,0.5,0,1.2,0.9],
+    [0.24,0.40,0.6,1.6,0.6,0,1.6,1.2],[0.40,0.56,0.7,1.8,0.7,0,1.8,1.4],
+    [0.56,0.71,0.7,1.8,0.7,0,1.8,1.4],[0.71,0.95,0.8,2.1,0.8,0,2.1,1.6],
+    [0.95,1.19,1.0,2.3,0.8,0,2.3,1.8],[1.19,1.58,1.5,3.1,1.0,0,3.1,2.5],
+    [1.58,1.97,1.8,3.4,1.0,0,3.4,2.8],[1.97,2.56,2.3,4.2,1.2,0,4.2,3.5],
+    [2.56,3.15,2.8,4.7,1.2,0,4.7,4.0],[3.15,3.94,3.6,5.9,1.4,0,5.9,5.0],
+    [3.94,4.73,4.6,6.9,1.4,0,6.9,6.0],[4.73,5.52,5.4,8.0,1.6,0,8.0,7.0],
+    [5.52,6.30,5.4,8.0,1.6,0,8.0,7.0]]},
+  FN5:{name:"FN5 — force fit, higher pressure",kind:"i",desc:"As FN4, for still higher interface pressure. Shrink fitting is effectively required in the heavier classes and larger sizes.",rows:[
+    [0,0.12,0.3,1.3,0.6,0,1.3,0.9],[0.12,0.24,0.5,1.7,0.7,0,1.7,1.2],
+    [0.24,0.40,0.5,2.0,0.9,0,2.0,1.4],[0.40,0.56,0.6,2.3,1.0,0,2.3,1.6],
+    [0.56,0.71,0.8,2.5,1.0,0,2.5,1.8],[0.71,0.95,1.0,3.0,1.2,0,3.0,2.2],
+    [0.95,1.19,1.3,3.3,1.2,0,3.3,2.5],[1.19,1.58,1.4,4.0,1.6,0,4.0,3.0],
+    [1.58,1.97,2.4,5.0,1.6,0,5.0,4.0],[1.97,2.56,3.2,6.2,1.8,0,6.2,5.0],
+    [2.56,3.15,4.2,7.2,1.8,0,7.2,6.0],[3.15,3.94,4.8,8.4,2.2,0,8.4,7.0],
+    [3.94,4.73,5.8,9.4,2.2,0,9.4,8.0],[4.73,5.52,7.5,11.6,2.5,0,11.6,10.0],
+    [5.52,6.30,9.5,13.6,2.5,0,13.6,12.0]]}
+};
+
+/* Mott Table 13-2M: metric tolerances (mm) by grade, mean dimension of band */
+const TOLM = {
+  bands:[[6,10,8],[10,18,14],[18,30,24],[30,50,40],[50,80,65],[80,120,100],[120,180,150]],
+  g:{4:[.0036,.0044,.0053,.0063,.0075,.0087,.0101],5:[.0057,.0069,.0083,.010,.012,.014,.016],
+     6:[.009,.011,.013,.016,.019,.022,.025],7:[.014,.017,.021,.025,.030,.035,.040],
+     8:[.023,.028,.033,.040,.047,.055,.064],9:[.036,.044,.053,.063,.075,.087,.101],
+     10:[.057,.069,.083,.100,.118,.138,.160],11:[.091,.110,.132,.158,.187,.219,.254]}
+};
+/* Mott Table 13-2: inch tolerances (thousandths) by grade */
+const TOLI = {
+  bands:[[0.24,0.40],[0.40,0.71],[0.71,1.19],[1.19,1.97],[1.97,3.15],[3.15,4.73],[4.73,7.09]],
+  g:{4:[.15,.2,.25,.3,.3,.4,.5],5:[.25,.3,.4,.4,.5,.6,.7],6:[.4,.4,.5,.6,.7,.9,1.0],
+     7:[.6,.7,.8,1.0,1.2,1.4,1.6],8:[.9,1.0,1.2,1.6,1.8,2.2,2.5],9:[1.4,1.6,2.0,2.5,3.0,3.5,4.0],
+     10:[2.2,2.8,3.5,4.0,4.5,5.0,6.0],11:[3.5,4.0,5.0,6.0,7.0,9.0,10.0]}
+};
+
+/* Fig 13-3 roughness capability (Ra, µm) + Fig 13-2 relative cost; IT bands are the
+   usual reading of Fig 13-2's process-vs-grade chart. */
+const PROC = [
+  {n:"Flame cutting",ra:[12.5,50],it:[15,16],tol:0.25,cost:20},
+  {n:"Forging",ra:[3.2,25],it:[14,16],tol:0.25,cost:20},
+  {n:"Sawing",ra:[3.2,25],it:[13,15],tol:0.25,cost:25},
+  {n:"As-cast, rough-milled",ra:[3.2,12.5],it:[13,15],tol:0.10,cost:60},
+  {n:"Planing, shaping",ra:[1.6,12.5],it:[10,13],tol:0.010,cost:90},
+  {n:"Drilling",ra:[1.6,6.3],it:[10,13],tol:0.010,cost:90},
+  {n:"Chemical milling",ra:[1.6,6.3],it:[11,13],tol:0.010,cost:110},
+  {n:"Electrical discharge machining",ra:[0.8,6.3],it:[10,12],tol:0.005,cost:150},
+  {n:"Rough turning, rough milling",ra:[1.6,12.5],it:[11,13],tol:0.030,cost:100},
+  {n:"Milling",ra:[0.8,6.3],it:[9,12],tol:0.005,cost:130},
+  {n:"Semi-finish turning",ra:[1.6,6.3],it:[9,11],tol:0.005,cost:150},
+  {n:"Boring",ra:[0.4,6.3],it:[7,10],tol:0.002,cost:170},
+  {n:"Broaching",ra:[0.8,3.2],it:[7,9],tol:0.002,cost:175},
+  {n:"Finish turning",ra:[0.4,3.2],it:[7,10],tol:0.001,cost:200},
+  {n:"Burnishing",ra:[0.2,0.8],it:[6,8],tol:0.001,cost:240},
+  {n:"Electrolytic grinding",ra:[0.2,0.5],it:[5,7],tol:0.001,cost:260},
+  {n:"Grinding",ra:[0.1,1.6],it:[5,8],tol:0.001,cost:280},
+  {n:"Honing",ra:[0.05,0.8],it:[4,6],tol:0.0005,cost:400},
+  {n:"Polishing",ra:[0.025,0.4],it:[4,6],tol:0.0005,cost:500},
+  {n:"Lapping",ra:[0.012,0.4],it:[3,5],tol:0.0003,cost:600},
+  {n:"Superfinishing",ra:[0.012,0.2],it:[3,5],tol:0.0002,cost:800}
+];
+
+const COST = [
+  {n:"Flame-cut, forged, as-cast, sawed",tol:"0.25 in / 6 mm",cost:20},
+  {n:"As-cast and rough-milled",tol:"0.10 in / 2.5 mm",cost:60},
+  {n:"Rough turn, rough-milled",tol:"≈0.03 in / 0.8 mm",cost:100},
+  {n:"Semi-finish turn",tol:"0.005 in / 0.125 mm",cost:150},
+  {n:"Finish turn",tol:"0.001 in / 0.025 mm",cost:200},
+  {n:"Grind",tol:"0.001 in / 0.025 mm",cost:280},
+  {n:"Hone",tol:"0.001 in / 0.025 mm",cost:400},
+  {n:"Lap",tol:"<0.001 in / <0.025 mm",cost:600},
+  {n:"Superfinish lap",tol:"<0.001 in / <0.025 mm",cost:800}
+];
+
+/* Common ISO 286 preferred-fit deviations (µm) for the size bands that matter here.
+   [holeLo,holeHi] and [shaftLo,shaftHi] as deviations from basic size. */
+const ISOB=[[3,6],[6,10],[10,18],[18,30],[30,50],[50,80],[80,120],[120,180]];
+const ISOH={H7:[[0,12],[0,15],[0,18],[0,21],[0,25],[0,30],[0,35],[0,40]],
+            H8:[[0,18],[0,22],[0,27],[0,33],[0,39],[0,46],[0,54],[0,63]],
+            H9:[[0,30],[0,36],[0,43],[0,52],[0,62],[0,74],[0,87],[0,100]],
+            H11:[[0,75],[0,90],[0,110],[0,130],[0,160],[0,190],[0,220],[0,250]]};
+const ISOS={g6:[[-12,-4],[-14,-5],[-17,-6],[-20,-7],[-25,-9],[-29,-10],[-34,-12],[-39,-14]],
+            f7:[[-22,-10],[-28,-13],[-34,-16],[-41,-20],[-50,-25],[-60,-30],[-71,-36],[-83,-43]],
+            d8:[[-48,-30],[-62,-40],[-77,-50],[-98,-65],[-119,-80],[-146,-100],[-174,-120],[-208,-145]],
+            c11:[[-145,-70],[-170,-80],[-205,-95],[-240,-110],[-290,-130],[-330,-140],[-395,-180],[-450,-200]],
+            k6:[[1,9],[1,10],[1,12],[2,15],[2,18],[2,21],[3,25],[3,28]],
+            p6:[[12,20],[15,24],[18,29],[22,35],[26,42],[32,51],[37,59],[43,68]],
+            s6:[[19,27],[23,32],[28,39],[35,48],[43,59],[53,72],[71,93],[92,117]],
+            u6:[[23,31],[28,37],[33,44],[41,54],[48,70],[70,102],[102,144],[144,210]]};
+
+const SYMS=[
+  ["⏤","Straightness","Form"],["⏥","Flatness","Form"],["○","Circularity","Form"],["⌭","Cylindricity","Form"],
+  ["⌒","Profile of a line","Profile"],["⌓","Profile of a surface","Profile"],
+  ["∠","Angularity","Orientation"],["⊥","Perpendicularity","Orientation"],["∥","Parallelism","Orientation"],
+  ["⌖","Position","Location"],["⌯","Symmetry","Location"],["◎","Concentricity","Location"],
+  ["↗","Circular runout","Runout"],["⌰","Total runout","Runout"]
+];
+
+/* ---------- helpers ---------- */
+const fmt=(v,d)=>Number(v).toFixed(d);
+function sig(v,d){ if(!isFinite(v))return "—"; return fmt(v,d); }
+function unitPair(el){
+  const btns=[...el.querySelectorAll("button")];
+  btns.forEach(b=>b.onclick=()=>{btns.forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();});
+  return ()=>el.querySelector('[aria-pressed="true"]').dataset.u;
+}
+
+/* ---------- tabs ---------- */
+const tabs=[...document.querySelectorAll('nav.rail button')];
+tabs.forEach(t=>t.onclick=()=>{
+  tabs.forEach(x=>x.setAttribute("aria-selected",String(x===t)));
+  tabs.forEach(x=>{$("#p-"+x.dataset.p).hidden = x!==t;});
+});
+
+/* ---------- fit ---------- */
+const fitU=unitPair($("#fit-units"));
+const itU=unitPair($("#it-units"));
+const prU=unitPair($("#pr-units"));
+const csU=unitPair($("#cs-units"));
+const ffU=unitPair($("#ff-units"));
+const shU=unitPair($("#sh-units"));
+
+function advise(apply){
+  const m=$("#adv-motion").value,p=$("#adv-prec").value;
+  let cls,why;
+  if(m==="rotate"){
+    cls = p==="high"?"RC2":p==="mid"?"RC5":"RC8";
+    why = p==="high"?"A close sliding or precision running fit: accurate location with no perceptible play. Watch temperature — RC2 and RC3 can seize on a warm day, more so in larger sizes."
+        : p==="mid"?"The workhorse band for accurate machinery. RC4 if you want minimum play under moderate load, RC5 or RC6 as speed and load climb."
+        : "Loose running. Takes parts with commercial as-received tolerances and survives wide temperature variation where accuracy is not critical.";
+  } else if(m==="locate"){
+    cls = p==="low"?"RC8":"RC2";
+    why = "Parts that stay put in service but need control of location. The standard's own answer here is the locational clearance (LC) series — LC1 to LC4 start at zero clearance, LC5 to LC11 give positive clearance that grows with size and class. Mott does not reprint the LC numbers, so "+(p==="low"?"RC8":"RC2")+" is shown as the nearest tabulated band; take the real LC limits from B4.1. If a small interference is acceptable, the location transition (LT1–LT6) classes are the better fit.";
+  } else {
+    cls = p==="high"?"FN4":p==="mid"?"FN2":"FN1";
+    why = p==="high"?"Force fit for a high-strength assembly where you want high interface pressure. FN5 goes higher still. Assemble by shrink fitting, not pressing."
+        : p==="mid"?"Medium drive fit — the general-purpose class for steel parts of moderate cross section."
+        : "Light drive fit: light pressure to assemble, for fragile parts and joints carrying no large force.";
+  }
+  const d=RC[cls];
+  $("#adv-out").innerHTML=`<div class="big">${d.name}</div>
+    <p style="margin:.5rem 0 0;font-size:13.5px">${d.desc}</p>
+    <p style="margin:.6rem 0 0;font-size:13.5px;color:var(--ink-soft)">${why}</p>
+    <p class="note">Check the stress: an interference fit of this class may yield a ductile part or fracture a brittle one. Run the numbers on the <strong>Press-fit stress</strong> tab.</p>`;
+  if(apply) $("#fit-class").value = RC[cls]?cls:"RC5";
+}
+$("#adv-motion").oninput=$("#adv-prec").oninput=()=>{advise(true);renderFit();};
+
+function renderFit(){
+  const cls=$("#fit-class").value,d=RC[cls],u=fitU();
+  let size=parseFloat($("#fit-size").value);
+  if(!isFinite(size)||size<=0){$("#fit-out").innerHTML='<p class="note">Enter a basic size.</p>';$("#fit-stack").innerHTML="";$("#fit-tbl").innerHTML="";return;}
+  const sizeIn = u==="mm" ? size/MM : size;
+  const row = d.rows.find(r=>sizeIn>r[0]&&sizeIn<=r[1]) || (sizeIn<=d.rows[0][1]?d.rows[0]:null);
+  const tbl = `<table><thead><tr><th>Nominal range (in)</th><th>Clear. min</th><th>Clear. max</th><th>Hole +</th><th>Hole −</th><th>Shaft</th><th>Shaft</th></tr></thead><tbody>`
+    + d.rows.map(r=>`<tr class="${r===row?"hit":""}"><td>${fmt(r[0],2)}–${fmt(r[1],2)}</td><td>${fmt(r[2],2)}</td><td>${fmt(r[3],2)}</td><td>+${fmt(r[4],2)}</td><td>−${fmt(-r[5],2)}</td><td>${r[6]>0?"+":""}${fmt(r[6],2)}</td><td>${r[7]>0?"+":""}${fmt(r[7],2)}</td></tr>`).join("")
+    + `</tbody></table>`;
+  $("#fit-tbl").innerHTML=tbl;
+
+  if(!row){
+    $("#fit-out").innerHTML=`<p class="warn">${fmt(sizeIn,3)} in is outside the range Mott reprints for ${cls} (${fmt(d.rows[0][0],2)}–${fmt(d.rows[d.rows.length-1][1],2)} in). ANSI/ASME B4.1 covers 0 to 200 in — take the limits from the standard.</p>`;
+    $("#fit-stack").innerHTML="";return;
+  }
+  const k = u==="mm" ? MM/1000 : 1/1000;           // thousandths of an inch → working unit
+  const base = u==="mm" ? size : size;
+  const hiH=base+row[4]*k, loH=base+row[5]*k, hiS=base+row[6]*k, loS=base+row[7]*k;
+  const dp = u==="mm"?4:4;
+  const isInt = d.kind==="i";
+  const f1=row[2]*k, f2=row[3]*k;
+  $("#fit-out").innerHTML=`
+   <div style="display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap">
+     <span class="big">${d.name.split(" — ")[0]}</span>
+     <span class="pill ${isInt?"int":"cl"}">${isInt?"interference":"clearance"} ${sig(f1,dp)} – ${sig(f2,dp)} ${u}</span>
+   </div>
+   <p style="margin:.5rem 0 .9rem;font-size:13.5px">${d.desc}</p>
+   <dl class="kv">
+     <dt>Hole — largest</dt><dd>${sig(hiH,dp)} ${u}</dd>
+     <dt>Hole — smallest (= basic size)</dt><dd>${sig(loH,dp)} ${u}</dd>
+     <dt>Shaft — largest</dt><dd>${sig(hiS,dp)} ${u}</dd>
+     <dt>Shaft — smallest</dt><dd>${sig(loS,dp)} ${u}</dd>
+     <dt>Total tolerance, hole</dt><dd>${sig(hiH-loH,dp)} ${u}</dd>
+     <dt>Total tolerance, shaft</dt><dd>${sig(hiS-loS,dp)} ${u}</dd>
+     <dt>${isInt?"Minimum interference":"Minimum clearance"}</dt><dd>${sig(isInt?loS-hiH:loH-hiS,dp)} ${u}</dd>
+     <dt>${isInt?"Maximum interference":"Maximum clearance"}</dt><dd>${sig(isInt?hiS-loH:hiH-loS,dp)} ${u}</dd>
+   </dl>
+   <p class="note">${isInt?"Maximum interference governs the stress. Carry "+sig(hiS-loH,dp)+" "+u+" into the press-fit calculation.":"Largest hole with smallest shaft gives maximum clearance; smallest hole with largest shaft gives minimum clearance."}</p>`;
+  drawStack(base,loH,hiH,loS,hiS,u,dp,isInt);
+}
+
+function drawStack(base,loH,hiH,loS,hiS,u,dp,isInt){
+  const vals=[loH,hiH,loS,hiS],lo=Math.min(...vals),hi=Math.max(...vals);
+  const pad=(hi-lo)*0.45||1e-4, y0=lo-pad, y1=hi+pad;
+  const W=640,H=200,L=96,R=150,T=28,B=34;
+  const x=v=>L+((v-y0)/(y1-y0))*(W-L-R);
+  const bar=(yy,a,b,label,lim)=>`
+    <rect x="${x(a)}" y="${yy}" width="${Math.max(2,x(b)-x(a))}" height="22" fill="currentColor" opacity="0.2"/>
+    <rect x="${x(a)}" y="${yy}" width="${Math.max(2,x(b)-x(a))}" height="22" fill="none" stroke="currentColor" stroke-width="1"/>
+    <text x="${L-10}" y="${yy+15}" text-anchor="end" font-size="11" fill="currentColor">${label}</text>
+    <text x="${x(b)+8}" y="${yy+15}" font-size="11" fill="currentColor">${lim}</text>`;
+  $("#fit-stack").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tolerance zones for hole and shaft about the basic size">
+    <g style="color:var(--ink)" font-family="IBM Plex Mono, monospace">
+      <line x1="${x(base)}" y1="${T-12}" x2="${x(base)}" y2="${H-B+6}" stroke="var(--blue)" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="${x(base)}" y="${T-16}" text-anchor="middle" font-size="11" fill="var(--blue)">basic ${sig(base,dp)} ${u}</text>
+      <g style="color:var(--blue)">${bar(T+8,loH,hiH,"HOLE",sig(loH,dp)+" / "+sig(hiH,dp))}</g>
+      <g style="color:var(--${isInt?"amber":"green"})">${bar(T+74,loS,hiS,"SHAFT",sig(loS,dp)+" / "+sig(hiS,dp))}</g>
+      <line x1="${L}" y1="${H-B}" x2="${W-R+40}" y2="${H-B}" stroke="var(--rule-hard)" stroke-width="1"/>
+      <text x="${L}" y="${H-B+18}" font-size="10.5" fill="var(--ink-soft)">${sig(y0,dp)}</text>
+      <text x="${W-R+40}" y="${H-B+18}" font-size="10.5" text-anchor="end" fill="var(--ink-soft)">${sig(y1,dp)}</text>
+    </g></svg>`;
+}
+$("#fit-class").oninput=$("#fit-size").oninput=renderFit;
+
+/* ---------- IT grade ---------- */
+function renderIT(){
+  const u=itU(); let s=parseFloat($("#it-size").value), g=parseInt($("#it-grade").value,10);
+  const D = u==="in" ? s*MM : s;
+  let out="";
+  if(!isFinite(D)||D<=0||!(g>=1&&g<=14)){ $("#it-out").innerHTML='<p class="note">Enter a size and a grade from 1 to 14.</p>'; $("#it-tbl").innerHTML=""; return; }
+  const i = 0.45*Math.cbrt(D) + 0.001*D;            // tolerance unit, µm
+  const T = i*Math.pow(10,0.2*(g-1));               // µm
+  out = `<div class="big">IT${g} at ⌀${sig(D,2)} mm → ${sig(T/1000,4)} mm</div>
+    <dl class="kv" style="margin-top:.8rem">
+      <dt>In micrometres</dt><dd>${sig(T,1)} µm</dd>
+      <dt>In inches</dt><dd>${sig(T/1000/MM,5)} in</dd>
+      <dt>In thousandths of an inch</dt><dd>${sig(T/MM,2)} thou</dd>
+      <dt>As bilateral</dt><dd>± ${sig(T/2000,4)} mm</dd>
+    </dl>
+    <p class="note">Eq. 13·1, <code>T = (0.45·D<sup>1/3</sup> + 0.001·D) · 10<sup>0.2(ITG−1)</sup></code>, with D the mean dimension of the size band in mm and T in µm. This reproduces Table 13·2M — the printed coefficient 0.045 only works if you read the result in a different unit, so the µm form is used here. Reading the mean dimension of the band rather than your exact size is deliberate: the standard holds one tolerance across each band.</p>`;
+  $("#it-out").innerHTML=out;
+
+  // show the printed table with the matching cell highlighted
+  const bandIdx = TOLM.bands.findIndex(b=>D>b[0]&&D<=b[1]);
+  let th=`<table><thead><tr><th>Nominal size (mm)</th>${[4,5,6,7,8,9,10,11].map(k=>`<th>IT${k}</th>`).join("")}</tr></thead><tbody>`;
+  TOLM.bands.forEach((b,ix)=>{
+    th+=`<tr class="${ix===bandIdx?"hit":""}"><td>${b[0]}–${b[1]}</td>`+[4,5,6,7,8,9,10,11].map(k=>`<td>${fmt(TOLM.g[k][ix],4)}</td>`).join("")+`</tr>`;
+  });
+  th+=`</tbody></table>`;
+  $("#it-tbl").innerHTML=`<div style="padding:.5rem .6rem;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--rule)">Table 13·2M — metric tolerances, mm</div>`+th;
+}
+$("#it-size").oninput=$("#it-grade").oninput=renderIT;
+
+function renderISO(){
+  const s=parseFloat($("#iso-size").value), code=$("#iso-fit").value, [h,sh]=code.split("/");
+  const ix=ISOB.findIndex(b=>s>b[0]&&s<=b[1]);
+  if(!isFinite(s)||ix<0){ $("#iso-out").innerHTML=`<p class="warn">Deviations are tabulated here for 3 mm to 180 mm. Outside that, read ISO 286‑1 or Machinery's Handbook.</p>`; return; }
+  const H=ISOH[h][ix], S=ISOS[sh][ix];
+  const hLo=s+H[0]/1000, hHi=s+H[1]/1000, sLo=s+S[0]/1000, sHi=s+S[1]/1000;
+  const maxC=hHi-sLo, minC=hLo-sHi;
+  const kind = minC<0 && maxC<0 ? "interference" : minC<0 ? "transition" : "clearance";
+  $("#iso-out").innerHTML=`<div class="big">⌀${s} ${h} / ⌀${s} ${sh}</div>
+   <p style="margin:.5rem 0 .9rem;font-size:13.5px">Put those two callouts on the drawing and no tolerance values are needed — the letter and grade carry them. <span class="pill ${kind==="clearance"?"cl":kind==="interference"?"int":"tr"}">${kind}</span></p>
+   <dl class="kv">
+     <dt>Hole ${h}</dt><dd>${fmt(hLo,3)} / ${fmt(hHi,3)} mm &nbsp;(${H[0]>0?"+":""}${H[0]} / +${H[1]} µm)</dd>
+     <dt>Shaft ${sh}</dt><dd>${fmt(sLo,3)} / ${fmt(sHi,3)} mm &nbsp;(${S[0]>0?"+":""}${S[0]} / ${S[1]>0?"+":""}${S[1]} µm)</dd>
+     <dt>${minC<0?"Max interference":"Min clearance"}</dt><dd>${fmt(Math.abs(minC),3)} mm</dd>
+     <dt>${maxC<0?"Min interference":"Max clearance"}</dt><dd>${fmt(Math.abs(maxC),3)} mm</dd>
+   </dl>
+   <p class="note">Capital letter = hole, lowercase = shaft. H has zero fundamental deviation, so in the basic hole system the hole zone starts at the basic size and the number after the letter is the IT grade that sets the width of the zone.</p>`;
+}
+$("#iso-size").oninput=$("#iso-fit").oninput=renderISO;
+
+/* ---------- process ---------- */
+function renderProc(){
+  const u=prU(); let t=parseFloat($("#pr-tol").value); const ra=parseFloat($("#pr-ra").value);
+  const tIn = u==="mm" ? t/MM : t;
+  const ok = PROC.filter(p=>p.tol<=tIn*1.0000001 && p.ra[0]<=ra).sort((a,b)=>a.cost-b.cost);
+  if(!isFinite(tIn)||tIn<=0){ $("#pr-out").innerHTML='<p class="note">Enter a tolerance.</p>'; $("#pr-tbl").innerHTML=""; return; }
+  $("#pr-out").innerHTML = ok.length
+   ? `<div class="big">${ok[0].n}</div>
+      <p style="margin:.5rem 0 0;font-size:13.5px">Cheapest process that holds ${sig(t,4)} ${u} and reaches Ra ${ra===999?"any":ra+" µm"}: relative cost ${ok[0].cost}, roughly IT${ok[0].it[0]}–IT${ok[0].it[1]}, Ra ${ok[0].ra[0]}–${ok[0].ra[1]} µm. ${ok.length-1>0?`${ok.length-1} other process${ok.length-1>1?"es":""} also qualify.`:""}</p>
+      ${ok[0].cost>=280?`<p class="warn">This is in the steep part of the cost curve. If the feature does not mate with anything, open the tolerance and drop a process step.</p>`:""}`
+   : `<p class="warn">No process in Fig. 13·3 reaches ${sig(t,5)} ${u} at Ra ${ra} µm together. Loosen one of the two, or accept a multi-step route — turn then grind then lap.</p>`;
+  let th=`<table><thead><tr><th>Process</th><th>Ra µm</th><th>Ra µin</th><th>≈IT</th><th>Rel. cost</th><th></th></tr></thead><tbody>`;
+  const list = ok.length?ok:PROC.slice().sort((a,b)=>a.cost-b.cost);
+  const maxC=Math.max(...list.map(p=>p.cost));
+  th+=list.map(p=>`<tr><td>${p.n}</td><td>${p.ra[0]}–${p.ra[1]}</td><td>${Math.round(p.ra[0]*39.37)}–${Math.round(p.ra[1]*39.37)}</td><td>${p.it[0]}–${p.it[1]}</td><td>${p.cost}</td><td style="width:110px"><span class="bar" style="width:${(p.cost/maxC*100).toFixed(0)}%"></span></td></tr>`).join("");
+  th+=`</tbody></table>`;
+  $("#pr-tbl").innerHTML=`<div style="padding:.5rem .6rem;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--rule)">${ok.length?"Processes that qualify":"All processes — none met both limits"}</div>`+th;
+}
+$("#pr-tol").oninput=$("#pr-ra").oninput=renderProc;
+
+function renderCost(){
+  const maxC=800;
+  $("#cost-tbl").innerHTML=`<table><thead><tr><th>Operation</th><th>Typical total tolerance</th><th>Rel. cost %</th><th></th></tr></thead><tbody>`
+   +COST.map(c=>`<tr><td>${c.n}</td><td>${c.tol}</td><td>${c.cost}</td><td style="width:140px"><span class="bar" style="width:${c.cost/maxC*100}%"></span></td></tr>`).join("")
+   +`</tbody></table>`;
+}
+
+/* Starting cutting data — typical ranges from standard machining references, NOT from Mott.
+   sfm for HSS / solid carbide; feeds in in/rev (turn, drill, ream) and in/tooth (mill). */
+const MATS=[
+ {n:"PETG — printed or machined",proj:1,hss:[200,500],carb:[400,800],turn:[.004,.012],mill:[.003,.008],drill:[.004,.010],ream:[.008,.015],
+  note:"Thermoplastic: the failure mode is melting, not tool wear. Use a single- or two-flute O-flute with a polished flute, keep the feed up and the speed moderate so the chip carries heat away, and blow air rather than flood coolant. A slow feed at high rpm re-welds the chip and leaves a smeared bore no reamer will save. Climb-mill thin walls and support printed parts — layer lines split under radial load. Expect ±0.1–0.2 mm on a printed feature, so print holes undersize and drill or ream them to size if you need an IT-grade fit."},
+ {n:"Carbon fibre tube / plate",proj:1,hss:null,carb:[300,800],turn:[.002,.006],mill:[.002,.005],drill:[.002,.006],ream:[.004,.008],
+  note:"Abrasive, not hard: it destroys HSS and dulls uncoated carbide fast. Use diamond-coated or diamond-grit tooling, a compression router for edges, and a brad-point or dagger drill to stop delamination on breakout — always back the exit face with a sacrificial plate. The dust is a respiratory and electrical hazard: extract at source, wet-wipe, and keep it out of the machine's electronics. Never specify a press fit into a CF tube; bond or clamp a metal insert instead."},
+ {n:"302 / 304 stainless",proj:1,hss:[40,70],carb:[150,300],turn:[.005,.012],mill:[.002,.005],drill:[.003,.008],ream:[.006,.012],
+  note:"Work-hardens the instant the tool stops cutting. Keep a positive feed at all times, never dwell or spring-pass, and use rigid setups with sharp tools and flood coolant. Peck-drill shallow. If a feature came out hard, you cannot cut it again — anneal or scrap it."},
+ {n:"Aluminum 6061-T6",proj:0,hss:[200,400],carb:[600,1200],turn:[.005,.015],mill:[.003,.010],drill:[.004,.012],ream:[.008,.016],
+  note:"Forgiving and fast. The risk is built-up edge: use two- or three-flute uncoated or ZrN-coated tools with polished flutes, plenty of chip clearance and air or mist. Avoid TiAlN, which galls in aluminum. Good for IT7 on a mill with a finish pass."},
+ {n:"Brass, free-machining",proj:0,hss:[150,300],carb:[400,800],turn:[.005,.015],mill:[.003,.008],drill:[.004,.012],ream:[.008,.016],
+  note:"Cuts almost without force but grabs: use zero or negative rake on drills and reamers, or the tool will self-feed and snatch. Chips are short and clean, so no evacuation trouble."},
+ {n:"Bronze",proj:0,hss:[100,200],carb:[300,600],turn:[.005,.012],mill:[.003,.008],drill:[.004,.010],ream:[.008,.014],
+  note:"The usual bushing material in Mott's press-fit examples (E = 17×10⁶ psi). Machines predictably; leaded grades are freer cutting. Bore after pressing in, not before — the fit pressure closes the bore by δᵢ, which the press-fit tab computes."},
+ {n:"Steel 1018 / mild",proj:0,hss:[80,120],carb:[300,500],turn:[.005,.015],mill:[.003,.008],drill:[.004,.010],ream:[.008,.015],
+  note:"Gummy rather than hard: long stringy chips and a tendency to tear at low speed. Keep the surface speed up and the tool sharp for a clean 63 µin turned finish."},
+ {n:"Steel 4140 annealed",proj:0,hss:[50,80],carb:[200,350],turn:[.004,.012],mill:[.002,.006],drill:[.003,.008],ream:[.006,.012],
+  note:"The shaft material in most of Mott's worked designs. Machine it soft, heat treat, then grind the bearing seats to the Ra 16 µin the book asks for — do not try to turn a seat to final size after hardening."},
+ {n:"Steel 4340, RC 38–42",proj:0,hss:null,carb:[150,250],turn:[.003,.008],mill:[.002,.004],drill:[.002,.005],ream:[.004,.008],
+  note:"This is the material behind Fig. 13·2's cost curve. Too hard for HSS. Rigid setup, coated carbide, light radial depth; grinding is the sane route to the fine end of that curve."},
+ {n:"Cast iron, grey",proj:0,hss:[60,100],carb:[250,450],turn:[.006,.015],mill:[.004,.010],drill:[.005,.012],ream:[.010,.018],
+  note:"Cuts dry — coolant plus graphite dust makes an abrasive slurry. Brittle, so a heavy interference fit can fracture it rather than yield, as §13·8 warns."},
+ {n:"Acetal / Delrin",proj:0,hss:[300,600],carb:[600,1200],turn:[.005,.015],mill:[.004,.010],drill:[.005,.012],ream:[.010,.018],
+  note:"Machines beautifully and holds size better than PETG, but it moves with moisture and temperature — do not specify an IT6 fit in it. Sharp tools, air blast, no coolant needed."},
+ {n:"Ti-6Al-4V",proj:0,hss:[30,50],carb:[100,200],turn:[.004,.010],mill:[.002,.005],drill:[.002,.006],ream:[.005,.010],
+  note:"Low thermal conductivity means the heat stays in the tool. Low speed, high feed, flood coolant, never dwell. Fire risk from fine chips."}
+];
+$("#cs-mat").innerHTML=MATS.map((m,i)=>`<option value="${i}"${i===0?" selected":""}>${m.n}${m.proj?"  ·  in this assembly":""}</option>`).join("");
+
+function renderCS(){
+  const u=csU(), m=MATS[parseInt($("#cs-mat").value,10)], op=$("#cs-op").value, tool=$("#cs-tool").value;
+  const D=parseFloat($("#cs-d").value), z=Math.max(1,parseInt($("#cs-z").value,10)||1);
+  const vOv=parseFloat($("#cs-v").value), fOv=parseFloat($("#cs-f").value);
+  if(!(D>0)){ $("#cs-out").innerHTML='<p class="note">Enter a cutter or work diameter.</p>'; $("#cs-tbl").innerHTML=""; return; }
+
+  if(tool==="hss" && !m.hss){
+    $("#cs-out").innerHTML=`<p class="warn">HSS is not usable in ${m.n}. ${m.n.startsWith("Carbon")?"Carbon fibre abrades a high-speed steel edge away in seconds.":"At this hardness an HSS edge collapses."} Switch to solid carbide.</p>`;
+    $("#cs-tbl").innerHTML=""; return;
+  }
+  // speed band, with the usual reaming reduction
+  let band = tool==="hss" ? m.hss : m.carb;
+  const reamF = op==="ream" ? 0.65 : 1;
+  const sfmLo = band[0]*reamF, sfmHi = band[1]*reamF;
+  const Vtab = u==="in" ? (sfmLo+sfmHi)/2 : (sfmLo+sfmHi)/2*0.3048;
+  const V = isFinite(vOv)&&vOv>0 ? vOv : Vtab;
+
+  const fBand = m[op];
+  const fTab = u==="in" ? (fBand[0]+fBand[1])/2 : (fBand[0]+fBand[1])/2*MM;
+  const f = isFinite(fOv)&&fOv>0 ? fOv : fTab;
+
+  const N = u==="in" ? (12*V)/(Math.PI*D) : (1000*V)/(Math.PI*D);
+  const teeth = op==="mill" ? z : 1;
+  const fr = N*f*teeth;
+  const dp = u==="in"?4:3;
+  const fLabel = op==="mill" ? (u==="in"?"in/tooth":"mm/tooth") : (u==="in"?"in/rev":"mm/rev");
+  const opName = {turn:"Turning / boring",mill:"Milling",drill:"Drilling",ream:"Reaming"}[op];
+
+  $("#cs-out").innerHTML=`<div class="big">${Math.round(N).toLocaleString()} rpm &nbsp;·&nbsp; ${sig(fr,2)} ${u==="in"?"in/min":"mm/min"}</div>
+    <p style="margin:.5rem 0 .9rem;font-size:13.5px">${opName} ${m.n} with ${tool==="hss"?"HSS":"solid carbide"}${op==="ream"?" (speed cut to 65% of the drilling band, as reaming practice)":""}.${(isFinite(vOv)&&vOv>0)||(isFinite(fOv)&&fOv>0)?" <strong>Override active</strong> — the table value is shown below for comparison.":""}</p>
+    <dl class="kv">
+      <dt>Cutting speed used</dt><dd>${sig(V,0)} ${u==="in"?"sfm":"m/min"}</dd>
+      <dt>Table band</dt><dd>${u==="in"?`${Math.round(sfmLo)}–${Math.round(sfmHi)} sfm`:`${Math.round(sfmLo*0.3048)}–${Math.round(sfmHi*0.3048)} m/min`}</dd>
+      <dt>Feed used</dt><dd>${sig(f,dp)} ${fLabel}</dd>
+      <dt>Table band</dt><dd>${u==="in"?`${fmt(fBand[0],4)}–${fmt(fBand[1],4)}`:`${fmt(fBand[0]*MM,3)}–${fmt(fBand[1]*MM,3)}`} ${fLabel}</dd>
+      <dt>Spindle speed N</dt><dd>${Math.round(N).toLocaleString()} rpm</dd>
+      <dt>Feed rate${op==="mill"?" (× "+z+" teeth)":""}</dt><dd>${sig(fr,2)} ${u==="in"?"in/min":"mm/min"}</dd>
+      <dt>Formula</dt><dd>${u==="in"?"N = 12V / πD":"N = 1000V / πD"}</dd>
+    </dl>
+    <p class="warn">${m.note}</p>
+    <p class="note">Starting values only, from general machining practice — Mott tabulates none of this. Take the real numbers from the tool maker's card for your exact insert or end mill, cap N at the machine's spindle limit, and back the speed off for interrupted cuts, long tool overhangs and thin walls. Chatter will cost you the surface finish you specified on the other tabs. Feed per tooth also scales with cutter diameter: these bands suit roughly a ⌀1/4–1/2 in (6–12 mm) cutter.</p>`;
+
+  const k = u==="in"?1:0.3048, fk = u==="in"?1:MM;
+  $("#cs-tbl").innerHTML=`<div style="padding:.5rem .6rem;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--rule)">Starting speeds — ${u==="in"?"sfm":"m/min"}, and ${opName.toLowerCase()} feed in ${fLabel}</div>
+   <table><thead><tr><th>Material</th><th>HSS</th><th>Carbide</th><th>Feed</th><th>In CAD</th></tr></thead><tbody>`
+   + MATS.map((x,i)=>`<tr class="${x===m?"hit":""}"><td>${x.n}</td>
+      <td>${x.hss?`${Math.round(x.hss[0]*k)}–${Math.round(x.hss[1]*k)}`:"—"}</td>
+      <td>${Math.round(x.carb[0]*k)}–${Math.round(x.carb[1]*k)}</td>
+      <td>${fmt(x[op][0]*fk,u==="in"?4:3)}–${fmt(x[op][1]*fk,u==="in"?4:3)}</td>
+      <td>${x.proj?"yes":""}</td></tr>`).join("")
+   + `</tbody></table>`;
+}
+["#cs-mat","#cs-op","#cs-tool","#cs-d","#cs-z","#cs-v","#cs-f"].forEach(s=>$(s).oninput=renderCS);
+
+/* ---------- press fit ---------- */
+function renderFF(){
+  const u=ffU();
+  const a=parseFloat($("#ff-a").value),b=parseFloat($("#ff-b").value),c=parseFloat($("#ff-c").value),
+        d=parseFloat($("#ff-d").value),Eo=parseFloat($("#ff-eo").value),Ei=parseFloat($("#ff-ei").value),
+        no=parseFloat($("#ff-no").value),ni=parseFloat($("#ff-ni").value);
+  const pu = u==="in"?"psi":"MPa", lu=u;
+  if(!(b>0&&c>b&&a>=0&&a<b&&d>0&&Eo>0&&Ei>0)){
+    $("#ff-out").innerHTML='<p class="warn">Need a &lt; b &lt; c, with a positive interference and both moduli above zero.</p>';return;}
+  const den = (1/Eo)*((c*c+b*b)/(c*c-b*b)+no) + (1/Ei)*((b*b+a*a)/(b*b-a*a)-ni);
+  const p = (d/(2*b))/den;
+  const so = p*(c*c+b*b)/(c*c-b*b);
+  const si = -p*(b*b+a*a)/(b*b-a*a);
+  const dOut = (2*b*p/Eo)*((c*c+b*b)/(c*c-b*b)+no);
+  const dIn  = (2*b*p/Ei)*((b*b+a*a)/(b*b-a*a)-ni);
+  const fm=v=>Math.abs(v)>=1000?Math.round(v).toLocaleString():sig(v,1);
+  $("#ff-out").innerHTML=`<div class="big">p = ${fm(p)} ${pu}</div>
+   <dl class="kv" style="margin-top:.8rem">
+     <dt>Pressure at mating surface, p</dt><dd>${fm(p)} ${pu}</dd>
+     <dt>Tensile stress, outer member σ<sub>o</sub></dt><dd>${fm(so)} ${pu}</dd>
+     <dt>Compressive stress, inner member σ<sub>i</sub></dt><dd>${fm(si)} ${pu}</dd>
+     <dt>Growth of outer diameter δ<sub>o</sub></dt><dd>${sig(dOut,6)} ${lu}</dd>
+     <dt>Shrink of inner diameter δ<sub>i</sub></dt><dd>${sig(dIn,6)} ${lu}</dd>
+     <dt>Check: δ<sub>o</sub> + δ<sub>i</sub></dt><dd>${sig(dOut+dIn,6)} ${lu} (input δ = ${sig(d,6)})</dd>
+   </dl>
+   <p class="note">σ<sub>o</sub> is tangential tensile at the mating surface and, with no applied shear, is the maximum principal stress — divide the outer member's yield strength by it for the design factor. The δ<sub>o</sub> + δ<sub>i</sub> check must return the interference you put in; if it does not, a radius or a modulus is wrong.</p>
+   <p class="note">Mott's worked case: a bronze bushing (E = 17×10<sup>6</sup> psi) in a steel sleeve (30×10<sup>6</sup> psi), a = 1.00, b = 1.25, c = 1.75 in, FN3 giving δ = 0.0032 in, returns p = 3518 psi, σ<sub>o</sub> = 10&nbsp;846 psi, σ<sub>i</sub> = −16&nbsp;025 psi. Those are the default values above.</p>`;
+}
+["#ff-a","#ff-b","#ff-c","#ff-d","#ff-eo","#ff-ei","#ff-no","#ff-ni"].forEach(s=>$(s).oninput=renderFF);
+
+function renderSH(){
+  const u=shU(), parts=$("#sh-mat").value.split("|");
+  const alpha = (u==="in"?parseFloat(parts[0]):parseFloat(parts[1]))*1e-6;
+  const L=parseFloat($("#sh-l").value), d=parseFloat($("#sh-d").value);
+  if(!(L>0&&d>0)){$("#sh-out").innerHTML='<p class="note">Enter a diameter and the expansion you need.</p>';return;}
+  const dT = d/(alpha*L);
+  const amb = u==="in"?70:20;
+  $("#sh-out").innerHTML=`<div class="big">Δt = ${Math.round(dT)} ${u==="in"?"°F":"°C"}</div>
+   <dl class="kv" style="margin-top:.8rem">
+     <dt>Coefficient α</dt><dd>${(alpha*1e6).toFixed(1)} × 10⁻⁶ /${u==="in"?"°F":"°C"}</dd>
+     <dt>Temperature rise required</dt><dd>${Math.round(dT)} ${u==="in"?"°F":"°C"}</dd>
+     <dt>From ${amb}${u==="in"?"°F":"°C"} ambient, heat to</dt><dd>${Math.round(amb+dT)} ${u==="in"?"°F":"°C"}</dd>
+   </dl>
+   <p class="note">δ = αL(Δt), with L the diameter and δ the diametral growth. Add working clearance on top of the maximum interference so the parts still drop together after the hot one starts losing heat. Check the figure against the material's tempering temperature before you put a part in an oven.</p>`;
+}
+$("#sh-mat").oninput=$("#sh-l").oninput=$("#sh-d").oninput=renderSH;
+
+/* ---------- preferred sizes ---------- */
+const FRAC=[[1,64],[1,32],[1,16],[3,32],[1,8],[5,32],[3,16],[1,4],[5,16],[3,8],[7,16],[1,2],[9,16],[5,8],[11,16],[3,4],[7,8],[1,1],
+ [5,4],[3,2],[7,4],[2,1],[9,4],[5,2],[11,4],[3,1],[13,4],[7,2],[15,4],[4,1],[17,4],[9,2],[19,4],[5,1],[11,2],[6,1],[13,2],[7,1],[15,2],[8,1],[17,2],[9,1],[19,2],[10,1],[21,2],[11,1],[23,2],[12,1],[25,2],[13,1],[27,2],[14,1],[29,2],[15,1],[31,2],[16,1],[33,2],[17,1],[35,2],[18,1],[37,2],[19,1],[39,2],[20,1]];
+const DEC=[0.010,0.012,0.016,0.020,0.025,0.032,0.040,0.05,0.06,0.08,0.10,0.12,0.16,0.20,0.24,0.30,0.40,0.50,0.60,0.80,1.00,1.20,1.40,1.60,1.80,
+ 2.00,2.20,2.40,2.60,2.80,3.00,3.20,3.40,3.60,3.80,4.00,4.20,4.40,4.60,4.80,5.00,5.20,5.40,5.60,5.80,6.00,6.50,7.00,7.50,8.00,8.50,9.00,9.50,
+ 10.00,10.50,11.00,11.50,12.00,12.50,13.00,13.50,14.00,14.50,15.00,15.50,16.00,16.50,17.00,17.50,18.00,18.50,19.00,19.50,20.00];
+const SI1=[1.0,1.2,1.6,2.0,2.5,3.0,4.0,5.0,6.0,8.0,10,12,16,20,25,30,40,50,60,80,100,120,160,200,250,300,400,500,600,800,1000];
+const SI2=[1.1,1.4,1.8,2.2,2.8,3.5,4.5,5.5,7.0,9.0,11,14,18,22,28,35,45,55,70,90,110,140,180,220,280,350,450,550,700,900];
+function fracStr([n,dn]){ if(dn===1)return String(n); const w=Math.floor(n/dn), r=n-w*dn; return (w?w+" ":"")+r+"/"+dn; }
+function renderSZ(){
+  const v=parseFloat($("#sz-val").value), sys=$("#sz-sys").value;
+  if(!(v>0)){$("#sz-out").innerHTML='<p class="note">Enter the minimum acceptable size.</p>';return;}
+  let html="";
+  if(sys==="frac"){
+    const vals=FRAC.map(f=>({v:f[0]/f[1],s:fracStr(f)+" in"}));
+    const up=vals.find(x=>x.v>=v), dn=[...vals].reverse().find(x=>x.v<v);
+    html=`<div class="big">${up?up.s:"beyond table"}</div>
+      <dl class="kv" style="margin-top:.8rem">
+        <dt>Next preferred size up</dt><dd>${up?up.s+" = "+fmt(up.v,4)+" in":"—"}</dd>
+        <dt>Next preferred size down</dt><dd>${dn?dn.s+" = "+fmt(dn.v,4)+" in":"—"}</dd>
+        <dt>Margin over minimum</dt><dd>${up?"+"+fmt(up.v-v,4)+" in ("+fmt((up.v/v-1)*100,1)+"%)":"—"}</dd>
+      </dl>`;
+  } else if(sys==="dec"){
+    const up=DEC.find(x=>x>=v), dn=[...DEC].reverse().find(x=>x<v);
+    html=`<div class="big">${up?fmt(up,3)+" in":"beyond table"}</div>
+      <dl class="kv" style="margin-top:.8rem">
+        <dt>Next preferred size up</dt><dd>${up?fmt(up,3)+" in":"—"}</dd>
+        <dt>Next preferred size down</dt><dd>${dn?fmt(dn,3)+" in":"—"}</dd>
+        <dt>Margin over minimum</dt><dd>${up?"+"+fmt(up-v,4)+" in ("+fmt((up/v-1)*100,1)+"%)":"—"}</dd>
+      </dl>`;
+  } else {
+    const u1=SI1.find(x=>x>=v), u2=SI2.find(x=>x>=v);
+    const best = (u2!==undefined && u1!==undefined && u2<u1) ? {v:u2,c:"second"} : (u1!==undefined?{v:u1,c:"first"}:null);
+    html=`<div class="big">${u1!==undefined?u1+" mm":"beyond table"} <span class="pill tr">first choice</span></div>
+      <dl class="kv" style="margin-top:.8rem">
+        <dt>First choice ≥ minimum</dt><dd>${u1!==undefined?u1+" mm":"—"}</dd>
+        <dt>Second choice ≥ minimum</dt><dd>${u2!==undefined?u2+" mm":"—"}</dd>
+        <dt>Margin on first choice</dt><dd>${u1!==undefined?"+"+fmt(u1-v,3)+" mm ("+fmt((u1/v-1)*100,1)+"%)":"—"}</dd>
+      </dl>
+      ${best&&best.c==="second"?`<p class="note">A second-choice size (${u2} mm) falls between your minimum and the next first choice. Use it only if the ${u1} mm first choice costs you something real — mass, envelope, a gear centre distance. Otherwise take ${u1} mm and keep the standardisation.</p>`:""}`;
+  }
+  $("#sz-out").innerHTML=html+`<p class="note">Specify another size if there is a sound functional reason; the preferred lists exist to keep the number of sizes in a product down and the material and tooling standard.</p>`;
+}
+$("#sz-val").oninput=$("#sz-sys").oninput=renderSZ;
+
+/* ---------- GD&T ---------- */
+$("#gd-char").innerHTML=SYMS.map((s,i)=>`<option value="${i}"${i===11?" selected":""}>${s[0]}  ${s[1]}</option>`).join("");
+$("#sym-grid").innerHTML=SYMS.map(s=>`<div class="sym"><span class="glyph">${s[0]}</span><span><span class="nm">${s[1]}</span><br><span class="cls">${s[2]}</span></span></div>`).join("");
+function renderGD(){
+  const s=SYMS[parseInt($("#gd-char").value,10)], tol=$("#gd-tol").value.trim()||"0.000",
+        mod=$("#gd-mod").value, dat=$("#gd-dat").value.trim();
+  const datCells=dat?dat.split(/[\s,|]+/).filter(Boolean):[];
+  $("#gd-out").innerHTML=`<div class="fcf"><span>${s[0]}</span><span>${mod==="⌀"?"⌀":""}${tol}${mod&&mod!=="⌀"?" "+mod:""}</span>${datCells.map(d=>`<span>${d.toUpperCase()}</span>`).join("")}</div>`;
+  const needsDatum=["Orientation","Location","Runout","Profile"].includes(s[2]);
+  $("#gd-read").textContent = `Reads: the ${s[1].toLowerCase()} of this feature is controlled to ${mod==="⌀"?"a diametral tolerance zone of ":""}${tol}`
+    + (datCells.length?` with respect to datum${datCells.length>1?"s":""} ${datCells.map(d=>d.toUpperCase()).join(", ")}.`:".")
+    + (needsDatum&&!datCells.length?` ${s[2]} controls are referenced to a datum — this frame is incomplete without one.`:"")
+    + (!needsDatum&&datCells.length?` ${s[2]} controls stand alone; a datum reference here is usually a mistake.`:"");
+}
+["#gd-char","#gd-tol","#gd-mod","#gd-dat"].forEach(s=>$(s).oninput=renderGD);
+
+/* ---------- boot ---------- */
+function render(){advise(false);renderFit();renderIT();renderISO();renderProc();renderCost();renderCS();renderFF();renderSH();renderSZ();renderGD();}
+render();
+</script>

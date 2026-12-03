@@ -1,0 +1,37 @@
+# SolidWorks lock files.
+# Created whenever a document is open and deleted on close, so they churn in
+# `git status` forever if tracked. Five were committed in the initial commit.
+~$*
+
+# SolidWorks Simulation results.
+# Derived output: regenerable by re-running the study, and very large.
+# These are what put the working tree at 4.7 GB — one .DP3 in CAD_V2 is 1.17 GB,
+# and several files exceed GitHub's 100 MB per-file hard limit.
+*.CWR
+*.cwr
+*.DP3
+*.dp3
+*.sl4
+*.gsz
+*.df1
+*.df2
+*.att
+*.mfc
+
+# SolidWorks backups
+Backup/
+*.sldbak
+*.SLDPRT.bak
+*.SLDASM.bak
+
+# Archive copies that sit beside an already-extracted folder of the same name
+# (Arm_subcomponents.zip, EndEFF.zip, EndEffector(Drum).zip, ...).
+# Does not affect the Tarot zip already tracked from the initial commit.
+*.zip
+
+# Google Drive downloads that duplicate CAD_V2/ nearly file-for-file.
+# Drop this line if you want the drop to be versioned on its own.
+Ethan update/
+
+# Timestamped equation backups; the live equation .txt files are tracked.
+_equation_backups_*/
